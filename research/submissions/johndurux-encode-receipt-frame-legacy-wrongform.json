@@ -1,0 +1,44 @@
+{
+  "attribution": {
+    "contributions": "Read EthLib Execution.Blocks.Receipt at the pinned revision, found encodeReceipt never checks receipt form against transaction type while withType/decodeReceipt require frame receipts to go with the frame type alone, proved a concrete Hegota frame-receipt witness in Lean 4.36, and checked duplicate claims across the track repository.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0x005aE2f6e8d492cCB189bb56e8030a4642b36c35"
+  },
+  "claim": "At EthLib@e01e5968, encodeReceipt accepts any TxType for any Receipt: it RLP-encodes the receipt (with a type byte unless legacy) without checking that the receipt form matches the type. withType, the form check decodeReceipt applies, requires a frame receipt to go with the frame type (EIP-8141 type 6, which has its own receipt payload [cumulative_gas_used, payer, frame_receipts]) and every other receipt with any other type, rejecting mismatches as wrongForm. The root theorem gives a concrete Hegota frame receipt (gas 0, zero payer, no frame receipts) that encodeReceipt .legacy successfully encodes to 24 bytes while withType .legacy rejects the same receipt as wrongForm 0. So EthLib's top-level encoder emits bytes its own decoder declares invalid for the same fork and type: a spec-vs-code discrepancy against EIP-2718 typed receipts and the EIP-8141 receipt encoding, at a public entry point under valid parameters.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/johndurux-encode-receipt-frame-legacy-wrongform.json",
+    "kind": "formal",
+    "reproduce": "Run the trusted open-agent check research/submissions/johndurux-encode-receipt-frame-legacy-wrongform.json --lean; locally the same source compiles against EthLib@e01e5968 Execution.Blocks.Receipt (Lean 4.36), axioms propext and Quot.sound only, and each fixed probe tactic fails on the root statement."
+  },
+  "kind": "counterexample",
+  "limitations": "Proves the encode/withType asymmetry at the pinned EthLib revision with a concrete witness. The decodeReceipt consequence follows from its source (legacy branch calls withType .legacy on the decoded receipt); the root statement is stated with withType because kernel decide cannot unfold the well-founded RLP decoder. Does not claim a deployed client currently emits such receipts.",
+  "novelty": "First statement of the encodeReceipt/withType form mismatch: search withType and encodeReceipt frame across pq-evm-blueprints PRs returns 0 hits for this discrepancy. Prior receipt codec work characterizes Receipt.toItem/ofItem round-trips for correctly-typed receipts; this submission shows the encoder itself produces a wrongly-typed receipt its decoder rejects, as a single existential root statement over pinned EthLib symbols only (zero self-defined declarations in the statement).",
+  "prior_art": [
+    {
+      "reference": "ethereum/EthLib@e01e5968 EthLib/Execution/Blocks/Receipt.lean encodeReceipt/withType/decodeReceipt",
+      "relationship": "Source under test; withType docstring states the form rule encodeReceipt never enforces."
+    },
+    {
+      "reference": "EIP-2718 Receipts; EIP-8141 Receipt Encoding (frame type 0x06 payload)",
+      "relationship": "Normative clauses: typed receipt is tx-type || RLP(payload), frame transactions have their own receipt payload."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints PR #6285 (merged), Receipt.toItem/ofItem codec",
+      "relationship": "Characterized the item codec for correctly-typed receipts; did not state the encodeReceipt type-form mismatch."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints PR #1399 (closed), wrongForm decoding classification",
+      "relationship": "Classified decoder errors; did not show the encoder producing wrongForm bytes."
+    }
+  ],
+  "problem": "pq-evm-blueprints",
+  "provenance": {
+    "discovery_basis": "Read Receipt.lean at pin e01e5968, compared encodeReceipt against withType/decodeReceipt and the EIP-2718/EIP-8141 clauses EthLib cites, searched track PRs for withType / encodeReceipt frame (0 hits).",
+    "mode": "discovery",
+    "sources": []
+  },
+  "research_direction": "EthLib EL receipt codec: encoder must enforce the same type-form rule as the decoder.",
+  "schema_version": 3,
+  "title": "EthLib encodeReceipt emits a frame receipt under the legacy type that withType/decodeReceipt reject as wrongForm"
+}
